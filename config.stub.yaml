@@ -1,0 +1,37 @@
+# Configurazione STUB — nessun hardware, nessuna dipendenza ML.
+# Serve a validare la macchina a stati end-to-end: premi INVIO nel terminale per
+# simulare un'attivazione. Tutti i componenti sono stub.
+#
+#   python -m jarvis.main --config config.stub.yaml
+
+log_level: INFO
+
+audio:
+  silence_timeout_s: 3.0
+
+sources:
+  - { type: console, name: console }
+
+stt:
+  capture_impl: stub
+  impl: stub
+  stub_text: "che ore sono"
+
+brain:
+  impl: echo
+
+tts:
+  impl: stub
+  output_impl: stub
+  stub_realtime: false
+
+greeting:
+  use_time_of_day: true
+
+greetings:
+  - "Ciao a te, sono JARVIS. Come posso aiutarti?"
+  - "Eccomi. Dimmi pure."
+  - "Sono qui. Di cosa hai bisogno?"
+  - "Salve! JARVIS a tua disposizione."
+  - "Ti ascolto."
+  - "Pronto quando vuoi."

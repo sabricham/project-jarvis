@@ -1,0 +1,87 @@
+# Configurazione JARVIS — target reale (hardware collegato su questo Raspberry Pi 4).
+#
+# Device rilevati in fase di setup:
+#   - Mic USB (webcam PC-LM1E) = ALSA card 3  -> plughw:3,0
+#   - Uscita jack 3.5mm (bcm2835 Headphones)  = ALSA card 0 -> plughw:0,0
+#   - Webcam video                            = /dev/video0
+#
+# Ogni sezione `impl:` seleziona l'implementazione concreta. Cambiare motore = una
+# riga qui: il Core (Orchestrator) NON cambia mai.
+#
+#   python -m jarvis.main                # usa questo file
+#
+# Per un test senza hardware: python -m jarvis.main --config config.stub.yaml
+
+log_level: INFO
+
+audio:
+  # Nomi ALSA STABILI (indipendenti dal numero di card): i device USB cambiano
+  # numero tra i riavvii, quindi NON usare plughw:2,0 / plughw:3,0.
+  mic_device: "plughw:CARD=PCLM1E,DEV=0"        # mic USB webcam (Aukey PC-LM1E)
+  output_device: "plughw:CARD=Headphones,DEV=0" # uscita jack 3.5mm (bcm2835)
+  sample_rate: 16000
+  block_ms: 30                  # dimensione blocco mic (compatibile webrtcvad: 10/20/30 ms)
+  silence_timeout_s: 3.0        # stop cattura dopo 3s di silenzio
+  vad_aggressiveness: 2         # 0..3 (webrtcvad); più alto = più severo sul "parlato"
+
+video:
+  device: "/dev/video0"
+  width: 320
+  height: 240
+  fps: 12
+
+# --- Sorgenti di attivazione (coesistono; stesso flusso per tutte) --------
+sources:
+  - type: wake_word
+    model: hey_jarvis           # modello openWakeWord pre-addestrato
+    threshold: 0.5
+  - type: hand_wave
+    min_reversals: 3            # inversioni orizzontali minime per riconoscere il wave
+    window_s: 1.5              # finestra temporale
+    min_amplitude: 0.06        # ampiezza minima (frazione della larghezza frame)
+    cooldown_s: 5.0
+  - type: console               # utile per debug; rimuovibile in produzione
+    name: console
+
+stt:
+  capture_impl: real            # real = MicrophoneService + webrtcvad ; stub = simulato
+  impl: vosk                    # vosk | stub
+  model_path: "models/vosk-it"
+  vad_aggressiveness: 2
+
+brain:
+  impl: remote_api              # remote_api (LLM) | echo (stub locale, nessuna rete)
+  # --- Provider LLM intercambiabile (anche da CLI: --provider ...) ----------
+  provider: gemini              # anthropic | gemini | local
+  # model: vuoto = default del provider. Altrimenti specifica, es:
+  #   anthropic -> claude-haiku-4-5-20251001
+  #   gemini    -> gemini-2.0-flash
+  #   local     -> nome del modello servito, es. "llama3.1" / "qwen2.5:7b"
+  model: ""
+  # api_key: vuoto = usa la variabile d'ambiente del provider:
+  #   anthropic -> ANTHROPIC_API_KEY ; gemini -> GEMINI_API_KEY ; local -> (nessuna)
+  api_key: ""
+  # base_url: solo per provider 'local' (endpoint OpenAI-compatibile; default Ollama)
+  base_url: "http://localhost:11434/v1"
+  max_tokens: 300
+  system_prompt: >
+    Sei JARVIS, un assistente vocale in italiano. Rispondi in modo breve, naturale e
+    parlato (1-2 frasi), adatto a essere letto ad alta voce. Niente elenchi puntati,
+    niente markdown, niente emoji.
+
+tts:
+  impl: piper                   # piper | stub
+  output_impl: real             # real (ALSA jack) | stub
+  binary: "piper"               # eseguibile Piper (o percorso assoluto)
+  voice: "models/it_IT-paola-medium.onnx"
+
+greeting:
+  use_time_of_day: true
+
+greetings:
+  - "Ciao a te, sono JARVIS. Come posso aiutarti?"
+  - "Eccomi. Dimmi pure."
+  - "Sono qui. Di cosa hai bisogno?"
+  - "Salve! JARVIS a tua disposizione."
+  - "Ti ascolto."
+  - "Pronto quando vuoi."

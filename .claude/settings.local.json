@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \"import yaml; print\\('pyyaml OK', yaml.__version__\\)\")",
+      "Skill(claude-api)",
+      "Skill(claude-api:*)",
+      "Bash(python3 -m compileall -q jarvis)",
+      "Bash(python3 -c ' *)",
+      "Bash(chmod +x setup.sh)",
+      "Bash(./setup.sh)"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+# JARVIS — dipendenze Python
+# Nota Pi 4 / Python 3.13 (aarch64): alcuni wheel ML possono mancare. Ogni componente
+# ha un fallback/stub (vedi docs/DEPENDENCIES.md). Installa con setup.sh.
+
+# --- core (sempre necessari) ---
+pyyaml                 # config.yaml
+numpy                  # audio/vision (AudioBuffer numpy, wake word, opencv)
+
+# --- brain (LLM esterno) ---
+httpx                  # chiamata HTTP all'API Claude
+
+# --- audio: cattura + VAD ---
+webrtcvad-wheels       # VAD (wheel PRECOMPILATO: 'webrtcvad' puro non compila su aarch64/3.13).
+                       # Fornisce il modulo 'webrtcvad'. Fallback interno a energia (RMS) se assente.
+
+# --- STT (offline) ---
+vosk                   # modello IT leggero, wheel aarch64 solidi
+# faster-whisper       # alternativa (ctranslate2 può non avere wheel su 3.13)
+
+# --- vision (hand wave) ---
+opencv-python-headless # frame differencing; headless = niente GUI/Qt, più leggero su Pi
+# mediapipe            # upgrade opzionale se esiste il wheel per aarch64/3.13
+
+# --- wake word ---
+openwakeword           # modello "hey jarvis"; dipende da onnxruntime/tflite
+# pvporcupine          # alternativa (richiede access key)
+
+# --- GPIO (estensione futura: pulsante) ---
+# gpiozero
+# lgpio
+
+# TTS (Piper) è un BINARIO esterno, non un pacchetto pip: vedi setup.sh.
